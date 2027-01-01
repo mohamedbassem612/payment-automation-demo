@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OQTC — الدفع والتفعيل التلقائي (عرض تجريبي)</title>
+<style>
+  :root{
+    --ink:#0d1b2a; --muted:#5b6b7c; --line:#e3e9ee;
+    --brand:#0e7c66; --brand-2:#14b8a6; --brand-soft:#e8f6f2;
+    --gold:#c8951a; --gold-soft:#fdf4e0;
+    --bg:#f2f6f5; --card:#ffffff;
+    --red:#e60000; --purple:#5f259f;
+    --ok:#0f9d58;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    font-family:"Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif;
+    background:var(--bg); color:var(--ink);
+    -webkit-font-smoothing:antialiased; overflow:hidden;
+  }
+  /* ---------- header ---------- */
+  header{
+    height:60px; display:flex; align-items:center; justify-content:space-between;
+    padding:0 26px; background:#fff; border-bottom:1px solid var(--line);
+  }
+  .brand{display:flex; align-items:center; gap:12px;}
+  .logo{
+    width:38px; height:38px; border-radius:11px; display:grid; place-items:center;
+    background:linear-gradient(140deg,var(--brand),var(--brand-2)); color:#fff;
+    font-weight:800; font-size:14px; letter-spacing:.5px;
+  }
+  .brand h1{font-size:16px; font-weight:700; line-height:1.2;}
+  .brand p{font-size:12px; color:var(--muted); margin-top:2px;}
+  .chip-demo{
+    display:flex; align-items:center; gap:8px; background:var(--gold-soft);
+    border:1px solid #f0dca6; color:#8a6410; font-size:12.5px; font-weight:700;
+    padding:7px 13px; border-radius:999px;
+  }
+  .head-actions{display:flex; align-items:center; gap:10px;}
+  .ghost-btn{
+    font-family:inherit; font-size:12.5px; font-weight:700; color:var(--brand);
+    background:#fff; border:1.5px solid #cfe3dd; border-radius:9px; padding:7px 13px; cursor:pointer;
+  }
+  .ghost-btn:hover{background:var(--brand-soft);}
+
+  /* ---------- owner dashboard ---------- */
+  #admin{
+    position:fixed; inset:0; background:var(--bg); z-index:500; display:none;
+    flex-direction:column; padding:0 26px 18px;
+  }
+  #admin.on{display:flex;}
+  .adm-head{height:60px; display:flex; align-items:center; gap:12px; border-bottom:1px solid var(--line); margin:0 -26px; padding:0 26px; background:#fff;}
+  .adm-head h2{font-size:16px; font-weight:800;}
+  .adm-head .sub{font-size:12px; color:var(--muted);}
+  .adm-head .ghost-btn{margin-inline-start:auto;}
+  .kpis{display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-top:16px;}
+  .kpi{background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px 16px;}
+  .kpi span{font-size:12px; color:var(--muted); display:block;}
+  .kpi b{font-size:24px; font-weight:800; display:block; margin-top:5px; letter-spacing:-.3px;}
+  .kpi b.good{color:var(--brand);}
+  .kpi i{font-style:normal; font-size:11px; color:var(--ok); font-weight:700;}
+  .tablecard{background:#fff; border:1px solid var(--line); border-radius:14px; margin-top:14px; overflow:hidden; flex:1; display:flex; flex-direction:column;}
+  .tablecard .th{display:flex; align-items:center; padding:13px 18px; border-bottom:1px solid var(--line); font-size:13.5px; font-weight:700;}
+  .tablecard .th span{margin-inline-start:auto; font-size:11.5px; font-weight:500; color:var(--muted);}
+  table{width:100%; border-collapse:collapse; font-size:13px;}
+  th{font-size:11.5px; color:var(--muted); font-weight:600; text-align:right; padding:10px 18px; background:#fbfdfc; border-bottom:1px solid var(--line);}
+  td{padding:12px 18px; border-bottom:1px solid #f1f5f4;}
+  tr:last-child td{border-bottom:none;}
+  .pill{display:inline-flex; align-items:center; gap:6px; font-size:11.5px; font-weight:700; padding:4px 10px; border-radius:999px;}
+  .pill.ok{background:#e7f6ee; color:#0b7a45;}
+  .pill.warn{background:#fdf4e0; color:#8a6410;}
+  .pill.bad{background:#fdeaea; color:#a32020;}
+  tr.fresh td{background:#f3fbf8;}
+  .adm-foot{font-size:11px; color:#9aa7b4; text-align:center; margin-top:10px;}
+
+  .dot-live{width:7px; height:7px; border-radius:50%; background:var(--gold); animation:pulse 1.8s infinite;}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+  /* ---------- layout ---------- */
+  main{
+    display:grid; grid-template-columns:1fr 330px; gap:18px;
+    padding:16px 26px 20px; height:calc(100% - 60px);
+  }
+  .col-right{display:flex; flex-direction:column; gap:12px; min-width:0;}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:16px; box-shadow:0 1px 2px rgba(13,27,42,.04);}
+
+  /* ---------- course ---------- */
+  .course{display:flex; gap:15px; padding:8px 16px; align-items:center;}
+  .cover{
+    width:78px; height:78px; border-radius:12px; flex:none; position:relative; overflow:hidden;
+    background:linear-gradient(150deg,#0b5f4f,#12836d 55%,#1fa88c);
+    display:grid; place-items:center; color:#fff;
+  }
+  .cover svg{width:52px; height:52px; opacity:.95;}
+  .cover::after{content:""; position:absolute; inset:0; background:radial-gradient(circle at 75% 15%, rgba(255,255,255,.28), transparent 55%);}
+  .course-body{flex:1; min-width:0;}
+  .course-body h2{font-size:20px; font-weight:800; letter-spacing:-.2px;}
+  .course-body .desc{font-size:13px; color:var(--muted); margin-top:4px; line-height:1.55;}
+  .tags{display:flex; gap:7px; margin-top:8px; flex-wrap:wrap;}
+  .tag{font-size:12px; color:#28503f; background:var(--brand-soft); border-radius:8px; padding:4px 9px;}
+  .price-box{text-align:center; padding-left:6px; border-right:1px solid var(--line); padding-right:18px;}
+  .price{font-size:27px; font-weight:800; color:var(--brand); white-space:nowrap;}
+  .price small{font-size:14px; font-weight:700;}
+  .old-price{font-size:13px; color:#9aa7b4; text-decoration:line-through; margin-top:2px;}
+
+  /* ---------- checkout ---------- */
+  .checkout{padding:15px 17px; display:flex; flex-direction:column; flex:1; min-height:0;}
+
+  /* ---------- log card ---------- */
+  .logcard{padding:9px 15px; flex:none; height:118px; display:flex; flex-direction:column;}
+  .loghead{display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700; margin-bottom:7px;}
+  .loghead .live{width:7px; height:7px; border-radius:50%; background:var(--ok); box-shadow:0 0 0 3px rgba(15,157,88,.15);}
+  .loghead .logsub{margin-inline-start:auto; font-size:11.5px; font-weight:500; color:var(--muted);}
+  .logfoot{font-size:10.5px; color:#9aa7b4; margin-top:6px; text-align:center;}
+
+  /* ---------- stats ---------- */
+  .stats{display:flex; padding:12px 8px;}
+  .stat{flex:1; text-align:center; padding:0 6px;}
+  .stat + .stat{border-right:1px solid var(--line);}
+  .stat b{display:block; font-size:14.5px; color:var(--brand); font-weight:800;}
+  .stat span{font-size:10.5px; color:var(--muted); line-height:1.45; display:block; margin-top:3px;}
+  .sec-title{display:flex; align-items:center; gap:9px; font-size:14px; font-weight:700; margin-bottom:9px;}
+  .step-num{
+    width:22px; height:22px; border-radius:50%; background:var(--brand); color:#fff;
+    font-size:12px; font-weight:700; display:grid; place-items:center; flex:none;
+  }
+  .fields{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+  .field label{display:block; font-size:12.5px; color:var(--muted); margin-bottom:4px;}
+  .field input{
+    width:100%; height:40px; border:1.5px solid var(--line); border-radius:10px;
+    padding:0 13px; font-size:14.5px; font-family:inherit; color:var(--ink);
+    background:#fbfdfc; outline:none; transition:border-color .15s, box-shadow .15s;
+  }
+  .field input:focus{border-color:var(--brand-2); box-shadow:0 0 0 3px rgba(20,184,166,.14); background:#fff;}
+  .field input::placeholder{color:#a9b6c1;}
+
+  .methods{display:grid; grid-template-columns:1fr 1fr; gap:11px; margin-top:2px;}
+  .method{
+    display:flex; align-items:center; gap:10px; padding:8px 12px; border-radius:12px;
+    border:1.5px solid var(--line); background:#fff; cursor:pointer; transition:all .18s;
+  }
+  .method:hover{border-color:#c9d6d2;}
+  .method .m-ic{
+    width:30px; height:30px; border-radius:8px; display:grid; place-items:center;
+    font-size:12px; font-weight:800; color:#fff; flex:none;
+  }
+  .m-vodafone .m-ic{background:var(--red);}
+  .m-instapay .m-ic{background:var(--purple);}
+  .method .m-tx b{display:block; font-size:13.5px; font-weight:700;}
+  .method .m-tx span{font-size:11.5px; color:var(--muted);}
+  .method .m-radio{
+    margin-inline-start:auto; width:17px; height:17px; border-radius:50%;
+    border:1.5px solid #cbd6dc; flex:none; position:relative;
+  }
+  .method.active{border-color:var(--brand); background:var(--brand-soft);}
+  .method.active .m-radio{border-color:var(--brand);}
+  .method.active .m-radio::after{
+    content:""; position:absolute; inset:3px; border-radius:50%; background:var(--brand);
+  }
+
+  .payto{
+    margin-top:11px; display:flex; align-items:center; justify-content:space-between;
+    background:#f7faf9; border:1px dashed #cfe0da; border-radius:12px; padding:8px 13px;
+  }
+  .payto .lbl{font-size:12.5px; color:var(--muted);}
+  .payto .num{font-size:17.5px; font-weight:800; letter-spacing:1.2px; direction:ltr; text-align:right;}
+  .payto .amt{font-size:14.5px; font-weight:800; color:var(--brand);}
+  .payto .right{display:flex; flex-direction:column; gap:2px;}
+
+  .hint{font-size:11px; color:var(--muted); margin-top:6px; display:flex; gap:7px; align-items:center;}
+  .hint i{width:4px; height:4px; border-radius:50%; background:#b9c6cf; display:inline-block;}
+
+  .cta{
+    margin-top:auto; width:100%; height:46px; border:none; border-radius:12px; cursor:pointer;
+    background:linear-gradient(135deg,var(--brand),#0a9b7d); color:#fff; font-family:inherit;
+    font-size:16px; font-weight:800; letter-spacing:.2px;
+    box-shadow:0 8px 20px rgba(14,124,102,.22); transition:transform .15s, box-shadow .15s;
+  }
+  .cta:hover{transform:translateY(-1px); box-shadow:0 10px 24px rgba(14,124,102,.28);}
+  .cta:active{transform:translateY(0);}
+
+  /* ---------- verification / result ---------- */
+  .panel{display:none;}
+  .panel.on{display:block;}
+  .v-head{font-size:17px; font-weight:800; display:flex; align-items:center; gap:10px;}
+  .v-head .spin{
+    width:18px; height:18px; border-radius:50%; border:2.5px solid #dfeae6; border-top-color:var(--brand);
+    animation:spin .8s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .v-sub{font-size:12.5px; color:var(--muted); margin:6px 0 16px 28px;}
+
+  .vsteps{display:flex; flex-direction:column; gap:9px;}
+  .vstep{
+    display:flex; align-items:center; gap:11px; padding:11px 13px; border-radius:10px;
+    background:#f8fbfa; border:1px solid #eaf1ef; opacity:.42; transition:opacity .3s;
+  }
+  .vstep.act{opacity:1; background:#fff; border-color:#d7e7e2; box-shadow:0 1px 3px rgba(13,27,42,.05);}
+  .vstep.done{opacity:1;}
+  .vstep .ic{
+    width:21px; height:21px; border-radius:50%; flex:none; display:grid; place-items:center;
+    border:2px solid #cfdcd8; font-size:11px; color:#fff;
+  }
+  .vstep.act .ic{border-color:var(--brand-2); border-top-color:transparent; animation:spin .8s linear infinite;}
+  .vstep.done .ic{background:var(--ok); border-color:var(--ok); animation:none;}
+  .vstep .tx{font-size:13.5px; font-weight:600;}
+  .vstep .meta{margin-inline-start:auto; font-size:11.5px; color:var(--muted); direction:ltr;}
+
+  .log{background:#0d1b2a; border-radius:10px; padding:8px 13px; flex:1; overflow:hidden; min-height:34px;
+       font-family:"DejaVu Sans Mono",monospace; direction:ltr; text-align:left;
+       display:flex; flex-direction:column; justify-content:flex-end; gap:1px;}
+  .log div{font-size:11px; color:#7ee0c6; line-height:1.75; opacity:0; animation:fadein .3s forwards; white-space:nowrap;}
+  .log div span{color:#5b7183;}
+  @keyframes fadein{to{opacity:1}}
+
+  .success{text-align:center; padding-top:6px;}
+  .ok-ring{
+    width:64px; height:64px; border-radius:50%; background:#e7f6ee; display:grid; place-items:center;
+    margin:0 auto 10px; animation:pop .4s cubic-bezier(.2,1.4,.5,1);
+  }
+  @keyframes pop{from{transform:scale(.5); opacity:0}to{transform:scale(1); opacity:1}}
+  .ok-ring svg{width:34px; height:34px; stroke:var(--ok);}
+  .success h3{font-size:21px; font-weight:800;}
+  .success .amt{font-size:14px; color:var(--muted); margin-top:4px;}
+  .success .amt b{color:var(--brand); font-size:16px;}
+  .txn{
+    display:inline-block; margin-top:9px; font-size:11.5px; color:var(--muted);
+    background:#f4f8f7; border:1px solid #e5eeeb; border-radius:7px; padding:4px 10px; direction:ltr;
+  }
+  .lessons{margin-top:14px; text-align:right; border-top:1px solid var(--line); padding-top:12px;}
+  .lessons .lh{font-size:12px; color:var(--muted); margin-bottom:8px;}
+  .lesson{
+    display:flex; align-items:center; gap:10px; padding:9px 11px; border-radius:9px;
+    background:#f8fbfa; margin-bottom:7px; font-size:13px; font-weight:600;
+  }
+  .lesson .pl{
+    width:24px; height:24px; border-radius:50%; background:var(--brand); color:#fff; flex:none;
+    display:grid; place-items:center; font-size:10px;
+  }
+  .lesson .dur{margin-inline-start:auto; font-size:11px; color:var(--muted); font-weight:500;}
+
+  /* ---------- phone ---------- */
+  .col-left{display:flex; flex-direction:column; gap:10px;}
+  .phone{
+    background:#0b141a; border-radius:26px; padding:9px; flex:1; display:flex; flex-direction:column;
+    box-shadow:0 14px 34px rgba(13,27,42,.16); min-height:0;
+  }
+  .phone-in{background:#e9e2d9; border-radius:19px; flex:1; display:flex; flex-direction:column; overflow:hidden;}
+  .wa-top{
+    background:#075e54; color:#fff; padding:11px 13px; display:flex; align-items:center; gap:10px;
+  }
+  .wa-av{
+    width:31px; height:31px; border-radius:50%; background:#128c7e; display:grid; place-items:center;
+    font-size:10.5px; font-weight:800; flex:none;
+  }
+  .wa-top b{font-size:13px; display:block;}
+  .wa-top span{font-size:10.5px; opacity:.75;}
+  .wa-demo{
+    margin-inline-start:auto; font-size:9.5px; background:rgba(255,255,255,.16);
+    padding:3px 7px; border-radius:5px;
+  }
+  .wa-body{
+    flex:1; padding:12px 11px; display:flex; flex-direction:column; gap:8px; overflow:hidden;
+    background-image:radial-gradient(rgba(0,0,0,.045) 1px, transparent 1px); background-size:16px 16px;
+  }
+  .wa-hint{
+    margin:auto; text-align:center; color:#8a8f8b; font-size:11.5px; line-height:1.8;
+    background:rgba(255,255,255,.72); border-radius:9px; padding:9px 12px; max-width:88%;
+  }
+  .wa-day{align-self:center; font-size:10px; color:#5f6b66; background:rgba(255,255,255,.72); padding:3px 9px; border-radius:6px;}
+  .bubble{
+    background:#fff; border-radius:9px 9px 9px 2px; padding:9px 11px; font-size:12.5px; line-height:1.85;
+    box-shadow:0 1px 1px rgba(0,0,0,.09); max-width:94%; align-self:flex-start;
+    opacity:0; transform:translateY(6px); animation:bub .35s forwards; position:relative;
+  }
+  @keyframes bub{to{opacity:1; transform:translateY(0)}}
+  .bubble .t{display:block; font-size:9px; color:#8b9a95; text-align:left; margin-top:3px;}
+  .typing{display:flex; gap:3.5px; align-self:flex-start; background:#fff; padding:9px 11px; border-radius:9px 9px 9px 2px;}
+  .typing i{width:5px; height:5px; border-radius:50%; background:#9aa8a3; animation:tp 1.1s infinite;}
+  .typing i:nth-child(2){animation-delay:.18s}
+  .typing i:nth-child(3){animation-delay:.36s}
+  @keyframes tp{0%,60%,100%{opacity:.35; transform:translateY(0)}30%{opacity:1; transform:translateY(-3px)}}
+  .phone-cap{text-align:center; font-size:11.5px; color:var(--muted);}
+
+  /* ---------- cursor ---------- */
+  #cursor{
+    position:fixed; left:0; top:0; width:20px; height:20px; z-index:9999; pointer-events:none;
+    transform:translate(-40px,-40px); opacity:0; transition:opacity .2s;
+  }
+  #cursor.on{opacity:1;}
+  #cursor svg{width:20px; height:20px; filter:drop-shadow(0 1px 2px rgba(0,0,0,.35));}
+  .ripple{
+    position:fixed; width:14px; height:14px; border-radius:50%; border:2px solid rgba(14,124,102,.85);
+    z-index:9998; pointer-events:none; transform:translate(-50%,-50%);
+    animation:rip .55s ease-out forwards;
+  }
+  @keyframes rip{to{width:64px; height:64px; opacity:0; border-width:1px}}
+
+  .hl{box-shadow:0 0 0 3px rgba(20,184,166,.35) !important; border-color:var(--brand-2) !important; transition:box-shadow .25s;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo">OQTC</div>
+    <div>
+      <h1>OQTC — لوحة الدفع والتفعيل التلقائي</h1>
+      <p>تحويل فودافون كاش / إنستاباي ← التحقق ← فتح الكورس ← تأكيد واتساب</p>
+    </div>
+  </div>
+  <div class="head-actions">
+    <button class="ghost-btn" id="adminBtn">لوحة المالك</button>
+    <div class="chip-demo"><span class="dot-live"></span> عرض تجريبي — بيانات وهمية</div>
+  </div>
+</header>
+
+<main>
+  <!-- ================= right / main column ================= -->
+  <div class="col-right">
+
+    <div class="card course">
+      <div class="cover">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15.5H6.5A2.5 2.5 0 0 0 4 21V5.5Z"/>
+          <path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H19"/>
+          <path d="M12 7v6"/><path d="M9.5 9.5h5"/>
+        </svg>
+      </div>
+      <div class="course-body">
+        <h2>دبلومة تأهيل معلمي القرآن الكريم</h2>
+        <div class="desc">برنامج تدريبي كامل لتأهيل معلم القرآن: أحكام التجويد، طرق التحفيظ، وإدارة الحلقة.</div>
+        <div class="tags">
+          <span class="tag">١٢ محاضرة مسجلة</span>
+          <span class="tag">شهادة معتمدة</span>
+          <span class="tag">متابعة مع مدرب</span>
+        </div>
+      </div>
+      <div class="price-box">
+        <div class="price">2,500 <small>ج.م</small></div>
+        <div class="old-price">3,000 ج.م</div>
+      </div>
+    </div>
+
+    <div class="card checkout" id="card">
+
+      <!-- ----- checkout panel ----- -->
+      <div class="panel on" id="checkout">
+        <div class="sec-title"><span class="step-num">١</span> بيانات الطالب</div>
+        <div class="fields">
+          <div class="field">
+            <label>الاسم بالكامل</label>
+            <input id="name" type="text" placeholder="اكتب اسمك زي ما هو في البطاقة" autocomplete="off">
+          </div>
+          <div class="field">
+            <label>رقم الموبايل (واتساب)</label>
+            <input id="phone" type="tel" placeholder="01xxxxxxxxx" autocomplete="off">
+          </div>
+        </div>
+
+        <div class="sec-title" style="margin-top:10px;"><span class="step-num">٢</span> طريقة الدفع</div>
+        <div class="methods">
+          <div class="method m-vodafone" id="m-vodafone">
+            <div class="m-ic">VF</div>
+            <div class="m-tx"><b>فودافون كاش</b><span>تحويل من محفظتك</span></div>
+            <div class="m-radio"></div>
+          </div>
+          <div class="method m-instapay" id="m-instapay">
+            <div class="m-ic">IPN</div>
+            <div class="m-tx"><b>إنستاباي</b><span>تحويل بنكي فوري</span></div>
+            <div class="m-radio"></div>
+          </div>
+        </div>
+
+        <div class="payto" id="payto">
+          <div class="right">
+            <span class="lbl">حوّل المبلغ على رقم</span>
+            <span class="num" id="paynum">0109 000 0000</span>
+          </div>
+          <div class="right" style="text-align:left;">
+            <span class="lbl">المبلغ المطلوب</span>
+            <span class="amt">2,500 ج.م</span>
+          </div>
+        </div>
+
+        <div class="hint"><i></i> بعد التحويل اضغط الزر — النظام بيتحقق لوحده، من غير صورة تحويل ولا مراجعة يدوية.</div>
+
+        <button class="cta" id="cta" style="margin-top:10px;">أنا حوّلت المبلغ — فعّل اشتراكي</button>
+      </div>
+
+      <!-- ----- verification panel ----- -->
+      <div class="panel" id="verify">
+        <div class="v-head"><span class="spin"></span> بنتحقق من التحويل…</div>
+        <div class="v-sub">بنقرا إشعار التحويل الوارد ونطابقه على الطلب. ثواني وخلاص.</div>
+        <div class="vsteps">
+          <div class="vstep" id="vs1">
+            <div class="ic"></div><div class="tx">استلام إشعار التحويل من المحفظة</div><div class="meta" id="vs1m"></div>
+          </div>
+          <div class="vstep" id="vs2">
+            <div class="ic"></div><div class="tx">مطابقة المبلغ ورقم المُرسل مع الطلب</div><div class="meta" id="vs2m"></div>
+          </div>
+          <div class="vstep" id="vs3">
+            <div class="ic"></div><div class="tx">التأكد إن التحويل مش مكرر</div><div class="meta" id="vs3m"></div>
+          </div>
+          <div class="vstep" id="vs4">
+            <div class="ic"></div><div class="tx">تفعيل الاشتراك وفتح الكورس</div><div class="meta" id="vs4m"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ----- success panel ----- -->
+      <div class="panel" id="result">
+        <div class="success">
+          <div class="ok-ring">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 12.5l5 5L20 6.5"/>
+            </svg>
+          </div>
+          <h3>تم التفعيل — الكورس مفتوح</h3>
+          <div class="amt">استلمنا <b>2,500 ج.م</b> من 0100 123 4567</div>
+          <div class="txn">TXN OQTC-4821 · 12:41:07</div>
+        </div>
+        <div class="lessons">
+          <div class="lh">الكورس اتفتح على حسابك فورًا:</div>
+          <div class="lesson"><span class="pl">▶</span> المحاضرة ١ — مقدمة في التجويد <span class="dur">18:24</span></div>
+          <div class="lesson"><span class="pl">▶</span> المحاضرة ٢ — مخارج الحروف <span class="dur">22:10</span></div>
+          <div class="lesson"><span class="pl">▶</span> المحاضرة ٣ — أحكام النون الساكنة <span class="dur">19:47</span></div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="card logcard">
+      <div class="loghead"><span class="live"></span> سجل النظام <span class="logsub">كل خطوة بتحصل لوحدها، من غير تدخل</span></div>
+      <div class="log" id="log"></div>
+      <div class="logfoot">عرض تجريبي — بيانات وهمية، ومش مربوط بمحفظة أو رقم حقيقي.</div>
+    </div>
+  </div>
+
+  <!-- ================= left column: whatsapp ================= -->
+  <div class="col-left">
+    <div class="phone">
+      <div class="phone-in">
+        <div class="wa-top">
+          <div class="wa-av">OQTC</div>
+          <div>
+            <b>OQTC</b>
+            <span>رسالة تلقائية</span>
+          </div>
+          <div class="wa-demo">تجريبي</div>
+        </div>
+        <div class="wa-body" id="wa">
+          <div class="wa-hint">تأكيد الدفع والتفعيل بيوصل هنا<br>على واتساب الطالب — أوتوماتيك.</div>
+        </div>
+      </div>
+    </div>
+    <div class="card stats">
+      <div class="stat"><b>٤ ثواني</b><span>من التحويل لفتح الكورس</span></div>
+      <div class="stat"><b>صفر</b><span>مراجعة يدوية</span></div>
+      <div class="stat"><b>أوتوماتيك</b><span>تأكيد واتساب</span></div>
+    </div>
+  </div>
+</main>
+
+<div id="admin">
+  <div class="adm-head">
+    <div class="logo" style="width:34px;height:34px;font-size:12px;">OQTC</div>
+    <div>
+      <h2>لوحة المالك</h2>
+      <div class="sub">كل التحويلات الواردة — النظام بيتحقق ويفعّل لوحده</div>
+    </div>
+    <button class="ghost-btn" id="backBtn">رجوع لصفحة الطالب</button>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><span>تحويلات النهارده</span><b>14</b><i>+3 من الصبح</i></div>
+    <div class="kpi"><span>إجمالي التحصيل</span><b>32,500 <small style="font-size:13px">ج.م</small></b><i>مطابق 100%</i></div>
+    <div class="kpi"><span>متوسط التفعيل</span><b>4.2 <small style="font-size:13px">ثانية</small></b><i>من غير تدخل</i></div>
+    <div class="kpi"><span>مراجعة يدوية</span><b class="good">0</b><i>ولا تحويل واحد</i></div>
+  </div>
+  <div class="tablecard">
+    <div class="th">آخر التحويلات <span>بيتحدّث لوحده — من غير ما حد يفتح الصفحة</span></div>
+    <table>
+      <thead><tr><th>الوقت</th><th>الطالب</th><th>الطريقة</th><th>المبلغ</th><th>الحالة</th></tr></thead>
+      <tbody>
+        <tr class="fresh" id="row0"><td>12:41</td><td>محمد ب.</td><td>فودافون كاش</td><td>2,500 ج.م</td><td><span class="pill ok">مفعّل تلقائيًا</span></td></tr>
+        <tr><td>12:38</td><td>سارة ع.</td><td>إنستاباي</td><td>2,500 ج.م</td><td><span class="pill ok">مفعّل تلقائيًا</span></td></tr>
+        <tr><td>12:31</td><td>أحمد م.</td><td>فودافون كاش</td><td>2,500 ج.م</td><td><span class="pill ok">مفعّل تلقائيًا</span></td></tr>
+        <tr><td>12:24</td><td>منة الله ح.</td><td>فودافون كاش</td><td>1,500 ج.م</td><td><span class="pill warn">مبلغ ناقص — اتبعتله رسالة</span></td></tr>
+        <tr><td>12:19</td><td>يوسف ط.</td><td>إنستاباي</td><td>2,500 ج.م</td><td><span class="pill ok">مفعّل تلقائيًا</span></td></tr>
+        <tr><td>12:07</td><td>كريم س.</td><td>فودافون كاش</td><td>2,500 ج.م</td><td><span class="pill ok">مفعّل تلقائيًا</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="adm-foot">عرض تجريبي — الأرقام والأسماء دي وهمية للتوضيح بس.</div>
+</div>
+
+<div id="cursor">
+  <svg viewBox="0 0 24 24" fill="#111" stroke="#fff" stroke-width="1.4">
+    <path d="M4 2.5l7.2 18 2.4-7.2 7.2-2.4z"/>
+  </svg>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---------- fake cursor ---------- */
+const cur = $('#cursor');
+let curX = 980, curY = 620;
+function place(x,y){ cur.style.transform = `translate(${x-6}px,${y-6}px)`; }
+place(curX,curY); cur.classList.add('on');
+
+async function moveTo(sel, ms=620){
+  const el = typeof sel === 'string' ? $(sel) : sel;
+  const r = el.getBoundingClientRect();
+  const x = r.left + r.width*0.5, y = r.top + r.height*0.55;
+  cur.style.transition = `transform ${ms}ms cubic-bezier(.3,.7,.4,1)`;
+  place(x,y); curX=x; curY=y;
+  await sleep(ms+40);
+}
+function ripple(){
+  const d = document.createElement('div');
+  d.className='ripple'; d.style.left=curX+'px'; d.style.top=curY+'px';
+  document.body.appendChild(d); setTimeout(()=>d.remove(), 600);
+}
+async function click(sel, wait=260){
+  await moveTo(sel);
+  ripple();
+  const el = typeof sel === 'string' ? $(sel) : sel;
+  el.click();
+  await sleep(wait);
+}
+async function type(sel, text, speed=62){
+  const el = $(sel);
+  el.focus();
+  await sleep(180);
+  for (const ch of text){
+    el.value += ch;
+    el.dispatchEvent(new Event('input',{bubbles:true}));
+    await sleep(speed + Math.random()*35);
+  }
+  await sleep(150);
+}
+async function hl(sel, ms=1200){
+  const el = $(sel);
+  el.classList.add('hl');
+  await sleep(ms);
+  el.classList.remove('hl');
+}
+
+/* ---------- payment choice ---------- */
+document.querySelectorAll('.method').forEach(m => {
+  m.addEventListener('click', () => {
+    document.querySelectorAll('.method').forEach(x => x.classList.remove('active'));
+    m.classList.add('active');
+  });
+});
+
+/* ---------- system log ---------- */
+function logline(html){
+  const d = document.createElement('div');
+  d.innerHTML = `<span>${new Date().toLocaleTimeString('en-GB',{hour12:false})}</span>  ${html}`;
+  $('#log').appendChild(d);
+  if ($('#log').children.length > 7) $('#log').firstChild.remove();
+}
+
+/* ---------- verification ---------- */
+async function stepDone(id, meta){
+  const el = $(id);
+  el.classList.remove('act');
+  el.classList.add('done');
+  el.querySelector('.ic').textContent = '✓';
+  if (meta) $(id+'m').textContent = meta;
+}
+
+let STU = {name:'محمد', phone:'0100 123 4567'};
+function readForm(){
+  const n = ($('#name').value || 'محمد').trim();
+  const ph = ($('#phone').value || '01001234567').trim();
+  STU.name = n.split(' ')[0];
+  STU.phone = ph.replace(/(\d{4})(\d{3})(\d{4})/, '$1 $2 $3');
+}
+
+async function runVerification(){
+  readForm();
+  $('#checkout').classList.remove('on');
+  $('#verify').classList.add('on');
+
+  $('#vs1').classList.add('act');
+  logline('webhook: vodafone_cash.received amount=2500.00 sender=01001234567');
+  await sleep(1500);
+  await stepDone('#vs1','2,500.00 EGP');
+
+  $('#vs2').classList.add('act');
+  logline('match: amount OK · sender OK · order=OQTC-4821');
+  await sleep(1700);
+  await stepDone('#vs2','مطابق');
+
+  $('#vs3').classList.add('act');
+  logline('duplicate check: no previous transfer for this order');
+  await sleep(1300);
+  await stepDone('#vs3','مش مكرر');
+
+  $('#vs4').classList.add('act');
+  logline('enroll: user created · course access granted');
+  await sleep(1400);
+  await stepDone('#vs4','تم');
+
+  await sleep(500);
+  $('#verify').classList.remove('on');
+  $('#result').classList.add('on');
+  $('#result .amt').innerHTML = 'استلمنا <b>2,500 ج.م</b> من <span dir="ltr" style="display:inline-block">' + STU.phone + '</span>';
+  $('#result .txn').textContent = 'TXN OQTC-4821 · 12:41:07';
+}
+
+/* ---------- whatsapp ---------- */
+async function showWhatsApp(){
+  const wa = $('#wa');
+  wa.innerHTML = '<div class="wa-day">اليوم</div>';
+  const typing = document.createElement('div');
+  typing.className = 'typing';
+  typing.innerHTML = '<i></i><i></i><i></i>';
+  wa.appendChild(typing);
+  await sleep(1300);
+  typing.remove();
+
+  const msg = document.createElement('div');
+  msg.className = 'bubble';
+  msg.innerHTML = `أهلًا ${STU.name}،<br>
+    تم استلام <b>2,500 ج.م</b> بنجاح.<br>
+    اشتراكك في <b>دبلومة تأهيل معلمي القرآن</b> اتفعّل.<br>
+    رقم العملية: OQTC-4821<br>
+    ادخل الكورس من هنا: oqtc-eg.com/learn
+    <span class="t">12:41 ✓✓</span>`;
+  wa.appendChild(msg);
+  logline('whatsapp: confirmation sent to ' + STU.phone);
+  await sleep(700);
+
+  const msg2 = document.createElement('div');
+  msg2.className = 'bubble';
+  msg2.innerHTML = `أي استفسار في أي وقت، إحنا معاك.<br>بالتوفيق في الدبلومة.<span class="t">12:41</span>`;
+  wa.appendChild(msg2);
+}
+
+/* ---------- public API for the recording ---------- */
+document.getElementById('adminBtn').addEventListener('click', () => {
+  document.getElementById('admin').classList.add('on');
+});
+document.getElementById('backBtn').addEventListener('click', () => {
+  document.getElementById('admin').classList.remove('on');
+});
+
+window.demo = {
+  async admin(){ await click('#adminBtn'); },
+  async back(){ await click('#backBtn'); },
+  moveTo, click, type, hl, showWhatsApp,
+  async pay(method){
+    await click('#m-'+method);
+    await hl('#payto', 1400);
+  },
+  async submit(){
+    await click('#cta', 400);
+    await runVerification();
+  },
+  scrollTop(){ window.scrollTo(0,0); }
+};
+</script>
+</body>
+</html>
